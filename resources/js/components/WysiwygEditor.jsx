@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import { Toolbar } from 'radix-ui';
+import { Popover, Toolbar } from 'radix-ui';
 import {
     Bold,
     Italic,
@@ -15,7 +15,14 @@ import {
     Undo2,
     Redo2,
     ChevronDown,
+    X,
 } from 'lucide-react';
+import {
+    LabeledUnderline,
+    QUICK_PICK_LETTERS,
+    canApplyLabeledUnderline,
+    normalizeUnderlinedLetter,
+} from './labeledUnderline';
 
 const toolbarButtonClass =
     'hover:text-primary-700 data-[state=on]:text-primary-700 cursor-pointer rounded-lg p-1.5 text-neutral-600 transition-colors hover:bg-neutral-950/5 data-[state=on]:bg-neutral-950/5';
@@ -57,6 +64,7 @@ export default function WysiwygEditor({
         },
         extensions: [
             StarterKit.configure({ link: false }),
+            LabeledUnderline,
             Placeholder.configure({
                 placeholder,
                 emptyEditorClass:
@@ -84,9 +92,62 @@ export default function WysiwygEditor({
         }
     }, [editor, value]);
 
+    const [letterMenuOpen, setLetterMenuOpen] = useState(false);
+    const [customLetter, setCustomLetter] = useState('');
+
     // ── Toolbar helpers ──────────────────────────────────────────
     const run = (fn) => () => {
         if (editor) fn(editor.chain().focus());
+    };
+
+    const isLabeledUnderlineActive =
+        editor?.isActive('labeledUnderline') ?? false;
+    const activeUnderlinedLetter = isLabeledUnderlineActive
+        ? (editor?.getAttributes('labeledUnderline')?.letter ?? null)
+        : null;
+    const canApplyLetter = canApplyLabeledUnderline(editor);
+    const normalizedCustomLetter = normalizeUnderlinedLetter(customLetter);
+
+    const handleLetterMenuOpenChange = (open) => {
+        setLetterMenuOpen(open);
+        if (open) {
+            setCustomLetter(
+                activeUnderlinedLetter &&
+                    !QUICK_PICK_LETTERS.includes(activeUnderlinedLetter)
+                    ? activeUnderlinedLetter
+                    : '',
+            );
+        }
+    };
+
+    const handleQuickPickLetter = (letter) => {
+        if (!editor || !canApplyLetter) return;
+
+        if (activeUnderlinedLetter === letter) {
+            editor.chain().focus().unsetLabeledUnderline().run();
+        } else {
+            editor.chain().focus().setLabeledUnderline(letter).run();
+        }
+        setLetterMenuOpen(false);
+    };
+
+    const handleApplyCustomLetter = () => {
+        if (!editor || !canApplyLetter || !normalizedCustomLetter) return;
+
+        editor
+            .chain()
+            .focus()
+            .setLabeledUnderline(normalizedCustomLetter)
+            .run();
+        setCustomLetter('');
+        setLetterMenuOpen(false);
+    };
+
+    const handleRemoveLabeledUnderline = () => {
+        if (!editor) return;
+
+        editor.chain().focus().unsetLabeledUnderline().run();
+        setLetterMenuOpen(false);
     };
 
     return (
@@ -187,6 +248,163 @@ export default function WysiwygEditor({
                         >
                             <UnderlineIcon className="size-3.5" />
                         </Toolbar.Button>
+                        <Popover.Root
+                            open={letterMenuOpen}
+                            onOpenChange={handleLetterMenuOpenChange}
+                        >
+                            <Popover.Trigger asChild>
+                                <Toolbar.Button
+                                    type="button"
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    data-state={
+                                        isLabeledUnderlineActive ? 'on' : 'off'
+                                    }
+                                    aria-pressed={isLabeledUnderlineActive}
+                                    aria-label={
+                                        activeUnderlinedLetter
+                                            ? `Underline with letter (${activeUnderlinedLetter})`
+                                            : 'Underline with letter'
+                                    }
+                                    title={
+                                        activeUnderlinedLetter
+                                            ? `Underline with letter (${activeUnderlinedLetter})`
+                                            : 'Underline with letter'
+                                    }
+                                    className={`${toolbarButtonClass} inline-flex items-center gap-0.5`}
+                                >
+                                    <UnderlineIcon className="size-3.5" />
+                                    <span className="font-inter text-[10px] leading-none font-bold">
+                                        {activeUnderlinedLetter ?? 'A'}
+                                    </span>
+                                </Toolbar.Button>
+                            </Popover.Trigger>
+                            <Popover.Portal>
+                                <Popover.Content
+                                    side="bottom"
+                                    align="start"
+                                    sideOffset={6}
+                                    onOpenAutoFocus={(e) => e.preventDefault()}
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
+                                    className="font-inter z-50 w-56 rounded-xl border border-neutral-950/10 bg-white p-3 shadow-lg outline-none"
+                                >
+                                    <div className="flex flex-col gap-2.5">
+                                        <p className="text-body-sm font-semibold text-neutral-800">
+                                            Underline with letter
+                                        </p>
+
+                                        {!canApplyLetter && (
+                                            <p className="text-caption text-neutral-500">
+                                                Select text first to underline
+                                                with a letter.
+                                            </p>
+                                        )}
+
+                                        <div
+                                            className="grid grid-cols-4 gap-1.5"
+                                            role="group"
+                                            aria-label="Quick-pick letters"
+                                        >
+                                            {QUICK_PICK_LETTERS.map(
+                                                (letter) => {
+                                                    const isSelected =
+                                                        activeUnderlinedLetter ===
+                                                        letter;
+
+                                                    return (
+                                                        <button
+                                                            key={letter}
+                                                            type="button"
+                                                            disabled={
+                                                                !canApplyLetter
+                                                            }
+                                                            onMouseDown={(e) =>
+                                                                e.preventDefault()
+                                                            }
+                                                            onClick={() =>
+                                                                handleQuickPickLetter(
+                                                                    letter,
+                                                                )
+                                                            }
+                                                            aria-pressed={
+                                                                isSelected
+                                                            }
+                                                            className={`text-body-sm cursor-pointer rounded-lg border py-1 font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                                                                isSelected
+                                                                    ? 'border-primary-700 bg-primary-700 text-white'
+                                                                    : 'hover:border-primary-700/40 hover:text-primary-700 border-neutral-950/10 bg-neutral-50 text-neutral-700 hover:bg-neutral-100'
+                                                            }`}
+                                                        >
+                                                            {letter}
+                                                        </button>
+                                                    );
+                                                },
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5">
+                                            <input
+                                                type="text"
+                                                maxLength={1}
+                                                value={customLetter}
+                                                disabled={!canApplyLetter}
+                                                onChange={(e) =>
+                                                    setCustomLetter(
+                                                        e.target.value
+                                                            .replace(
+                                                                /[^a-zA-Z]/g,
+                                                                '',
+                                                            )
+                                                            .toUpperCase()
+                                                            .slice(0, 1),
+                                                    )
+                                                }
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        handleApplyCustomLetter();
+                                                    }
+                                                }}
+                                                placeholder="A–Z"
+                                                aria-label="Custom letter"
+                                                className="text-body-sm focus:border-primary-700 focus:ring-primary-700/20 w-full rounded-lg border border-neutral-950/15 bg-white px-2.5 py-1 text-center font-semibold text-neutral-800 uppercase outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:opacity-50"
+                                            />
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    !canApplyLetter ||
+                                                    !normalizedCustomLetter
+                                                }
+                                                onMouseDown={(e) =>
+                                                    e.preventDefault()
+                                                }
+                                                onClick={
+                                                    handleApplyCustomLetter
+                                                }
+                                                className="bg-primary-700 hover:bg-primary-800 text-body-sm shrink-0 cursor-pointer rounded-lg px-2.5 py-1 font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                                            >
+                                                Apply
+                                            </button>
+                                        </div>
+
+                                        {isLabeledUnderlineActive && (
+                                            <button
+                                                type="button"
+                                                onMouseDown={(e) =>
+                                                    e.preventDefault()
+                                                }
+                                                onClick={
+                                                    handleRemoveLabeledUnderline
+                                                }
+                                                className="text-body-sm text-error-600 hover:bg-error-50 flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-neutral-950/10 py-1 font-medium transition-colors"
+                                            >
+                                                <X className="size-3.5" />
+                                                Remove
+                                            </button>
+                                        )}
+                                    </div>
+                                </Popover.Content>
+                            </Popover.Portal>
+                        </Popover.Root>
                         <Toolbar.Button
                             onClick={run((chain) => chain.toggleStrike().run())}
                             data-state={

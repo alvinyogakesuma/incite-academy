@@ -66,6 +66,7 @@ export default defineConfig({
                 'resources/js/Pages/Dashboard/Lesson/Editor/lessonPreview.js',
                 'resources/js/Pages/Dashboard/Lesson/Editor/questionTree.js',
                 'resources/js/components/paginationPages.js',
+                'resources/js/components/labeledUnderline.js',
             ],
             thresholds: { branches: 100, functions: 100 },
         },

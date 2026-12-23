@@ -47,4 +47,14 @@ describe('RichTextContent', () => {
         expect(render(null)).toBe('<div class=""></div>');
         expect(render(undefined)).toBe('<div class=""></div>');
     });
+
+    it('D5 — preserves labeled-underline spans and their data-underlined-letter attribute', () => {
+        expect(
+            render(
+                '<p>The <span data-underlined-letter="A">hello</span> world</p>',
+            ),
+        ).toBe(
+            '<div class=""><p>The <span data-underlined-letter="A">hello</span> world</p></div>',
+        );
+    });
 });

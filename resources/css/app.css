@@ -318,3 +318,15 @@
         margin: 1.5em 0;
     }
 }
+
+/* ── Labeled underline (TipTap + student views) ───────────────
+   Shared across the WYSIWYG editor, lesson articles, and
+   quiz/exam/challenge question rooms via the semantic
+   `data-underlined-letter` attribute. */
+span[data-underlined-letter] {
+    @apply relative mb-[1.15em] inline-block border-b-[1.5px] border-current pb-px align-baseline;
+
+    &::after {
+        @apply pointer-events-none absolute top-[calc(100%+2px)] left-1/2 -translate-x-1/2 text-[0.7em] leading-none font-bold not-italic no-underline content-[attr(data-underlined-letter)] select-none;
+    }
+}
