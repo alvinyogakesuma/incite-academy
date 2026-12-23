@@ -20,11 +20,15 @@ class DatabaseSeeder extends Seeder
             MajorDepartementSeeder::class,
             CourseSeeder::class,
             ModuleSeeder::class,
-            LessonSeeder::class,
-            QuestionSeeder::class,
-            AnswerSeeder::class,
+            // The Short Dialogues lesson, question, and answer
+            // seeders arrive in the next slice. The old lesson,
+            // question, and answer seeders still reference the
+            // removed demo courses.
+            // LessonSeeder::class,
+            // QuestionSeeder::class,
+            // AnswerSeeder::class,
             ChallengeSeeder::class,
-            LearningPathSeeder::class,
+            // LearningPathSeeder::class, // references the removed demo courses
             BadgeSeeder::class,
             AvatarSeeder::class,
         ]);

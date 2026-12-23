@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Award, Calendar, Star } from 'lucide-react';
 import StudentLayout from '@/layout/StudentLayout';
-import { avatarBackgroundFor } from './leaderboard';
+import { avatarBackgroundFor } from '../leaderboard';
 import { initialsFor } from '@/Pages/Profile/Edit/profileInfo';
 
 // The decorative variety for initial avatars — eliminated to the
